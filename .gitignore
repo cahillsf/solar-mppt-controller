@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Telemetry logs
+logs/
+*.csv
+
+# macOS
+.DS_Store
+
+# Arduino build output
+build/

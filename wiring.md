@@ -59,7 +59,7 @@ Solder only the included through-hole parts on these three Adafruit boards:
 | `Arduino Uno GND` | `Common Breadboard GND` | **Always connected** in both modes |
 | `bq24074 PGOOD` | `Arduino Uno D2` | Set `INPUT_PULLUP` (`LOW` = solar/DC present) |
 | `bq24074 CHG` | `Arduino Uno D3` | Set `INPUT_PULLUP` (`LOW` = battery charging) |
-| `bq24074 LIPO` (header) | `Arduino Uno A0` | Reads raw `3.0V–4.2V` battery voltage |
+| `bq24074 LIPO` (header) | `10 kΩ` resistor → `Arduino Uno A0` | Reads `3.0V–4.2V` battery voltage; `10 kΩ` prevents phantom-powering Uno when USB is unplugged |
 | `Arduino Uno USB-B Port` | **`PowerBoost 500` USB-A Jack** *(Standalone)* **OR** **Mac USB** *(Code Upload)* | Single-cable swap makes dual-5V backfeeding impossible |
 | `Arduino Uno D6` *(Optional Pi)* | `10 kΩ` → `Pi GPIO 15 (RX, Pin 10)` + `20 kΩ` (`2× 10 kΩ`) to `GND` | `SoftwareSerial` TX (`9600` baud); drops `5V → 3.33V` so Pi logs while Uno runs on solar |
 | `Common Breadboard GND` *(Optional Pi)* | `Pi GND (Pin 6)` | Shared `0V` reference (do **not** connect `5V` between Uno and Pi) |
@@ -99,7 +99,7 @@ STAGE 4: ARDUINO UNO POWER (FOOLPROOF USB SWAP) & TELEMETRY
 
   [INA219 VCC] ◄── [Arduino 5V]        [bq24074 PGOOD] ──► [Arduino D2 (INPUT_PULLUP)]
   [INA219 GND] ──► [Common GND]        [bq24074 CHG]   ──► [Arduino D3 (INPUT_PULLUP)]
-  [INA219 SDA] ◄─► [Arduino A4]        [bq24074 LIPO]  ──► [Arduino A0 (3.0V-4.2V)]
+  [INA219 SDA] ◄─► [Arduino A4]        [bq24074 LIPO]  ──► [10k] ──► [Arduino A0 (3.0V-4.2V)]
   [INA219 SCL] ◄─► [Arduino A5]
 
   Optional Live Pi Telemetry While on Standalone Solar (No 5V Wire!):
@@ -119,8 +119,8 @@ STAGE 4: ARDUINO UNO POWER (FOOLPROOF USB SWAP) & TELEMETRY
 2. **Double-check `PowerBoost 5V` header:** Confirm it goes **only** to the simulated LED load and **not** to `Arduino 5V`.
 3. **Test power chain before plugging in the Uno:**
    - Plug the LiPo into `bq24074 LIPO`.
-   - Measure `PowerBoost 5V` to `GND` with a multimeter — you should see **`~5.2V`** (and the PowerBoost blue PWR LED should light).
-   - Plug in the solar panel in sunlight — `bq24074` green `PGOOD` LED should light (and yellow `CHG` LED if the battery isn't full).
+   - Measure `PowerBoost 5V` to `GND` with a multimeter — you should see **`~5.2V`** (and the PowerBoost green `PWR` LED should light).
+   - Plug in the solar panel in sunlight — `bq24074` green `PGOOD` LED should light (and solid red `CHG` LED if the battery isn't full; off = full, blinking = safety timer fault).
 4. **Bring up the Uno (Dev Mode first):**
    - Plug the Uno's USB cable into your Mac/Pi (leaving `PowerBoost` USB-A unplugged).
    - Upload your sketch, verify `INA219` I2C readings (`0x40`), `A0` battery voltage, `D2`/`D3` status pins, and toggle `D4` `HIGH`/`LOW` to confirm the LED load switches cleanly.

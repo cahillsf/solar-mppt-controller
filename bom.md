@@ -21,7 +21,7 @@ Matches your DigiKey cart export (`2026-11-25T141927.csv`):
 - **Soldering:** Soldering iron + solder (for 0.1" headers on `#4755`, `#904`, `#1903`, plus the USB-A jack on `#1903`)
 - **Resistors (through-hole, 1/4W, 5% Cut Tape):**
   - `10× 220 Ω` (`220R`) — DigiKey `CF14JT220RCT-ND` (1× MOSFET gate + extras for simulated LEDs)
-  - `10× 10 kΩ` (`10k`) — DigiKey `CF14JT10K0CT-ND` (1× MOSFET gate pull-down + 3× for optional `5V → 3.33V` Pi UART divider + spares)
+  - `10× 10 kΩ` (`10k`) — DigiKey `CF14JT10K0CT-ND` (1× MOSFET gate pull-down + 1× `LIPO → A0` series protection + 3× for optional `5V → 3.33V` Pi UART divider + spares)
 - **Simulated Load:** 1–5 standard 5mm LEDs (or a 5V DC fan later)
 - **Optional (only if driving a 5V fan / motor / relay):**
   - `1× 1N5819` (`1N5819DICT-ND`) or `1N4007` (`1N4007CT-ND`) flyback diode across the motor terminals

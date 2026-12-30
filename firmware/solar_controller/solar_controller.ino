@@ -3,7 +3,7 @@
  *
  * Pinout (matches wiring.md):
  *   A4 / A5 -> Adafruit INA219 (#904) I2C (0x40)
- *   A0      -> bq24074 (#4755) LIPO header pin (raw 3.0V-4.2V battery voltage)
+ *   A0      -> 10k -> bq24074 (#4755) LIPO header pin (3.0V-4.2V battery voltage; 10k prevents phantom-powering)
  *   D2      -> bq24074 PGOOD (INPUT_PULLUP, LOW = solar/DC input present)
  *   D3      -> bq24074 CHG   (INPUT_PULLUP, LOW = battery charging)
  *   D4      -> 220R -> IRLZ44NPBF Gate (with 10k pull-down to GND)

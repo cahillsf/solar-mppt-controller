@@ -17,7 +17,7 @@ flowchart LR
     LOAD -->|"Drain"| FET["IRLZ44NPBF\nMOSFET"]
     FET -->|"Source"| GND["Common Breadboard GND"]
     UNO <-->|"I2C (A4/A5) + 5V VCC"| INA
-    CHG -->|"PGOOD(D2) CHG(D3) LIPO(A0)"| UNO
+    CHG -->|"PGOOD(D2) CHG(D3) LIPO(10k->A0)"| UNO
     UNO -->|"D4 -> 220R (10k PD)"| FET
     CHG -.->|"GND"| GND
     PB -.->|"GND"| GND

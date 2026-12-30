@@ -32,7 +32,7 @@ Build and verify one stage at a time. **Do not wire the next milestone until the
    - `OUT` header pin: should match `LIPO` (`~3.8V`).
 4. Connect the Voltaic 6V panel (`#5367`) → `#2788` adapter → `bq24074 DCIN` barrel jack, and hold the panel in bright light/sunlight.
 5. **Observe & Measure:**
-   - Green `PGOOD` LED lights up (and yellow `CHG` LED if battery isn't full).
+   - Green `PGOOD` LED lights up (and solid red `CHG` LED if battery isn't full; off = full, blinking = safety timer fault).
    - `OUT` header pin rises toward **`~4.2V – 4.4V`** under strong sun.
 
 **Pass Criteria:** Clean `3.5V–4.4V` on `OUT` and `PGOOD` lights in sunlight. Unplug the LiPo before Milestone 2.
@@ -49,7 +49,7 @@ Build and verify one stage at a time. **Do not wire the next milestone until the
    - `PowerBoost 500 GND` → Breadboard `GND` rail
 3. Plug the LiPo back into `bq24074 LIPO`.
 4. **Multimeter Check (DC Volts `V⎓`):**
-   - `PowerBoost 500` blue `PWR` LED should light.
+   - `PowerBoost 500` green `PWR` LED should light.
    - `PowerBoost 500 5V` header pin to `GND`: should read **`5.1V – 5.25V`**.
 
 **Pass Criteria:** Steady `~5.2V` on the `5V` header pin with no heat or flicker. Unplug the LiPo before Milestone 3.
@@ -71,9 +71,9 @@ Build and verify one stage at a time. **Do not wire the next milestone until the
    - `Arduino A5` → `INA219 SCL`
    - `bq24074 PGOOD` → `Arduino D2`
    - `bq24074 CHG` → `Arduino D3`
-   - `bq24074 LIPO` → `Arduino A0`
+   - `bq24074 LIPO` → `10 kΩ` resistor → `Arduino A0` *(limits leakage so the LiPo doesn't phantom-power the Uno when USB is unplugged)*
 3. Plug the LiPo into `bq24074`, then plug the Arduino Uno's USB cable into your **Mac**.
-4. Upload an I2C scanner or Adafruit `INA219` example sketch (`getcurrent`) and check Serial Monitor:
+4. Upload an I2C scanner, Adafruit `INA219` `getcurrent`, or `solar_controller.ino` and open Serial Monitor at **`115200` baud**:
    - `INA219` responds at I2C address **`0x40`**.
    - `INA219` bus voltage matches your multimeter reading on `bq24074 OUT` (`±0.05V`).
    - `A0` (`analogRead(A0) * 5.0 / 1023.0`) matches your multimeter reading on `LIPO`.
@@ -113,7 +113,7 @@ Build and verify one stage at a time. **Do not wire the next milestone until the
 3. Confirm:
    - Arduino Uno `ON` LED lights up and begins running your sketch within ~1 second.
    - Simulated LED load turns ON (assuming LiPo ≥ `3.80V`).
-   - Place the panel in a sunny windowsill and let it run overnight to observe a full charge/discharge cycle.
+   - Place the panel in a sunny windowsill and let it run overnight to observe a full charge/discharge cycle. *(A faint high-pitched coil whine from the `PowerBoost 500` inductor under light/medium load is normal.)*
 
 **Pass Criteria:** System runs standalone off solar/LiPo; swapping the USB cable back to your Mac never risks dual-5V backfeeding.
 

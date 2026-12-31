@@ -16,6 +16,8 @@
 #include <Wire.h>
 #include <SoftwareSerial.h>
 #include <Adafruit_INA219.h>
+#include <avr/sleep.h>
+#include <avr/wdt.h>
 
 // --- Pin Definitions ---
 constexpr uint8_t PIN_PGOOD       = 2;
@@ -29,9 +31,11 @@ constexpr uint8_t PIN_LIPO_ADC    = A0;
 constexpr float LIPO_RESTORE_V = 3.80f;  // LOAD_SHED -> LOAD_ON
 constexpr float LIPO_SHED_V    = 3.50f;  // LOAD_ON   -> LOAD_SHED
 
-// --- Timing & ADC Calibration ---
-constexpr unsigned long SAMPLE_INTERVAL_MS = 2000UL;
-constexpr float ADC_VREF = 5.00f;        // Measure Uno 5V pin with multimeter to fine-tune
+// --- Power-Saving & Timing ---
+constexpr bool ENABLE_DEEP_SLEEP = true;      // Set false for 2s active-wait A/B current comparison
+constexpr uint8_t SLEEP_CYCLES_8S = 1;        // Number of ~8s WDT sleep cycles between samples (1 = ~8s)
+constexpr unsigned long SAMPLE_INTERVAL_MS = 2000UL;  // Used only when ENABLE_DEEP_SLEEP == false
+constexpr float ADC_VREF = 5.00f;             // Measure Uno 5V pin with multimeter to fine-tune
 constexpr uint8_t ADC_SAMPLES = 10;
 
 Adafruit_INA219 ina219;
@@ -41,7 +45,55 @@ bool ina219Ready = false;
 bool loadEnabled = false;  // Always boot safely in LOAD_SHED (D4 = LOW)
 unsigned long lastSampleMs = 0;
 
+ISR(WDT_vect) {
+  wdt_disable();  // Wake from SLEEP_MODE_PWR_DOWN without resetting the MCU
+}
+
+void sleepFor8Seconds() {
+  uint8_t prevAdcsra = ADCSRA;
+  ADCSRA = 0;  // Disable ADC while sleeping
+
+  set_sleep_mode(SLEEP_MODE_PWR_DOWN);
+
+  noInterrupts();
+  MCUSR &= ~(1 << WDRF);
+  WDTCSR = (1 << WDCE) | (1 << WDE);                 // Enter WDT timed config sequence
+  WDTCSR = (1 << WDIE) | (1 << WDP3) | (1 << WDP0);  // Interrupt-only mode, ~8s prescaler
+  wdt_reset();
+  sleep_enable();
+#ifdef sleep_bod_disable
+  sleep_bod_disable();  // Disable brown-out detector during sleep (timed sequence)
+#endif
+  interrupts();
+
+  sleep_cpu();    // CPU halts here until WDT_vect fires (GPIO states like D4 are preserved)
+  sleep_disable();
+
+  ADCSRA = prevAdcsra;  // Restore ADC
+}
+
+void deepSleepBetweenSamples(uint8_t cycles8s) {
+  Serial.flush();  // Finish shifting out USB Serial TX before halting clocks
+
+  if (ina219Ready) {
+    ina219.powerSave(true);  // Put INA219 into power-down (~15 uA vs ~1 mA)
+  }
+
+  for (uint8_t i = 0; i < cycles8s; i++) {
+    sleepFor8Seconds();
+  }
+
+  if (ina219Ready) {
+    ina219.powerSave(false);
+    delay(2);  // Allow fresh 12-bit INA219 bus + shunt conversion (~1.1 ms)
+  }
+}
+
 float readLipoVoltage() {
+  // Discard first reading after ADC wake-up so sample-and-hold settles
+  (void)analogRead(PIN_LIPO_ADC);
+  delay(2);
+
   uint32_t sum = 0;
   for (uint8_t i = 0; i < ADC_SAMPLES; i++) {
     sum += analogRead(PIN_LIPO_ADC);
@@ -81,6 +133,8 @@ void emitTelemetry(Stream &out, float busV, float currentMa, float powerMw,
 }
 
 void setup() {
+  wdt_disable();
+
   // Force MOSFET OFF immediately on boot
   pinMode(PIN_LOAD_MOSFET, OUTPUT);
   digitalWrite(PIN_LOAD_MOSFET, LOW);
@@ -99,11 +153,13 @@ void setup() {
 }
 
 void loop() {
-  unsigned long now = millis();
-  if (now - lastSampleMs < SAMPLE_INTERVAL_MS) {
-    return;
+  if (!ENABLE_DEEP_SLEEP) {
+    unsigned long now = millis();
+    if (now - lastSampleMs < SAMPLE_INTERVAL_MS) {
+      return;
+    }
+    lastSampleMs = now;
   }
-  lastSampleMs = now;
 
   float lipoV     = readLipoVoltage();
   bool solarGood  = (digitalRead(PIN_PGOOD) == LOW);
@@ -123,4 +179,8 @@ void loop() {
 
   emitTelemetry(Serial,   busV, currentMa, powerMw, lipoV, solarGood, charging, loadEnabled);
   emitTelemetry(piSerial, busV, currentMa, powerMw, lipoV, solarGood, charging, loadEnabled);
+
+  if (ENABLE_DEEP_SLEEP) {
+    deepSleepBetweenSamples(SLEEP_CYCLES_8S);
+  }
 }
